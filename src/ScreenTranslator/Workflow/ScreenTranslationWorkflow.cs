@@ -78,17 +78,12 @@ internal sealed class ScreenTranslationWorkflow(
 
         logger.LogDebug("Select hotkey pressed");
 
-        var previousForeground = Capture.NativeMethods.GetForegroundWindow();
-
         try
         {
             var monitor = monitorService.GetMonitorUnderCursor();
             var frame = captureService.CaptureRegion(monitor.Bounds);
 
-            var selectionWindow = new SelectionWindow(frame.Image, monitor.Bounds);
-            selectionWindow.Show();
-
-            var region = await selectionWindow.Result;
+            var region = await ShowSelectionAsync(frame.Image, monitor.Bounds);
             if (region is null)
             {
                 logger.LogDebug("Selection cancelled");
@@ -112,9 +107,24 @@ internal sealed class ScreenTranslationWorkflow(
         }
         finally
         {
+            Interlocked.Exchange(ref _isBusy, 0);
+        }
+    }
+
+    private static async Task<Int32Rect?> ShowSelectionAsync(BitmapSource frame, Int32Rect monitorBounds)
+    {
+        var previousForeground = Capture.NativeMethods.GetForegroundWindow();
+
+        try
+        {
+            var selectionWindow = new SelectionWindow(frame, monitorBounds);
+            selectionWindow.Show();
+            return await selectionWindow.Result;
+        }
+        finally
+        {
             if (previousForeground != IntPtr.Zero)
                 Capture.NativeMethods.SetForegroundWindow(previousForeground);
-            Interlocked.Exchange(ref _isBusy, 0);
         }
     }
 
