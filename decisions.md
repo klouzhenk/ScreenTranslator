@@ -18,8 +18,10 @@
 
 ## Архітектура: Generic Host
 - `Microsoft.Extensions.Hosting` у WPF: прибрати `StartupUri` з `App.xaml`, будувати хост в `OnStartup` (аналог `Program.cs` в ASP.NET).
-- DI для `IScreenCapture`, `IOcrService`, `ITranslationService`; `IOptions<T>` для конфігу; `IHttpClientFactory` для DeepL; `ILogger`.
+- DI для `IScreenCapture`, `IOcrService`, `ITranslationService`; `IOptions<T>` для конфігу; `ILogger`.
 - Причина: два роки досвіду з ASP.NET/Blazor — знайомі патерни, легко замінювати провайдерів.
+
+**Чому без `IHttpClientFactory`.** Початково планувалося використати фабрику для DeepL-клієнта, за аналогією з ASP.NET. Але `DeepL.net` SDK сам керує своїм `HttpClient` як singleton всередині, а сценарій застосунку — один користувач, один запит раз на кілька хвилин. Фабрика не вирішувала жодної реальної проблеми, лише ускладнювала wiring. Деталі — `docs/notes/http-clients.md`.
 
 ## OCR: Windows.Media.Ocr
 - Офлайн, безкоштовно, без залежностей. Порівнювали з Tesseract (гірше на скриншотах, треба tessdata) і хмарним OCR (мережа, ключ, затримка).

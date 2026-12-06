@@ -58,7 +58,7 @@
 1. Клонувати і відкрити рішення:
    ```powershell
    git clone <this-repo>
-   cd ScreenTranslation
+   cd ScreenTranslator
    ```
 2. Виставити API-ключ DeepL у змінну середовища користувача (**ключ не живе в репо**):
    ```powershell
@@ -74,7 +74,7 @@
      "ResultWindow":  { "AutoHideSeconds": 10, "FontSize": 16 }
    }
    ```
-   `Ocr.Language` — BCP-47 (en-US, uk-UA, ja-JP). `Translation.TargetLang` — ISO 639-1 (UK, EN, DE…).
+   `Ocr.Language` — BCP-47 (`en-US`, `uk-UA`). `Translation.TargetLang` — ISO 639-1 (`UK`, `EN`, `DE`…). MVP налаштований і тестується на парі `en-US` → `UK`.
 
 ### Build & Run
 

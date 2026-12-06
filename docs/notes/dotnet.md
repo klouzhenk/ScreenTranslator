@@ -59,7 +59,7 @@
 - `Microsoft.Extensions.Logging` — `ILogger<T>`.
 - `Microsoft.Extensions.Options` — типізований конфіг через `IOptions<T>`.
 
-Для `IHttpClientFactory` окремо знадобиться `Microsoft.Extensions.Http` (додамо на етапі перекладу).
+`Microsoft.Extensions.Http` (входить сюди ж) дає `IHttpClientFactory` — чому в цьому проєкті без нього, див. [HTTP-клієнти](http-clients.md).
 
 ## `AssemblyInfo.cs` — автоген SDK + WPF-стаб
 Історично (ще з .NET Framework) кожен проєкт мав `Properties/AssemblyInfo.cs` з assembly-level атрибутами: `AssemblyTitle`, `AssemblyVersion`, `AssemblyFileVersion`, `Guid`, `ComVisible` тощо. Це метадані, зашиті у збірку (видно в Properties → Details exe-шника; читаються через `Assembly.GetExecutingAssembly()`).

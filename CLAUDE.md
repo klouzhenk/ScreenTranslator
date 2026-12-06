@@ -7,8 +7,8 @@
 ## Стек
 - C# / .NET 10 (LTS, підтримка до листопада 2028; .NET 8 і 9 втрачають підтримку 10.11.2026)
 - TargetFramework: `net10.0-windows10.0.19041.0` (суфікс потрібен для доступу до WinRT API, зокрема `Windows.Media.Ocr`)
-- UI-фреймворк: **WPF** (див. `docs/decisions.md`)
-- Архітектура: Generic Host (`Microsoft.Extensions.Hosting`) — DI, `IOptions<T>`, `ILogger`, `IHttpClientFactory`, як в ASP.NET
+- UI-фреймворк: **WPF** (див. `decisions.md`)
+- Архітектура: Generic Host (`Microsoft.Extensions.Hosting`) — DI, `IOptions<T>`, `ILogger`, як в ASP.NET
 - OCR: вбудований `Windows.Media.Ocr` (офлайн, безкоштовно) за інтерфейсом `IOcrService`; за потреби замінюється (Tesseract, хмарний OCR)
 - Переклад: DeepL API Free (`https://api-free.deepl.com/v2/translate`, заголовок `Authorization: DeepL-Auth-Key <key>`)
 - Конфіг: `appsettings.json`; API-ключ НЕ в репозиторії — у змінній середовища
