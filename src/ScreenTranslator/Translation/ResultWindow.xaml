@@ -27,20 +27,25 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" MaxWidth="520">
-                <TextBlock x:Name="OriginalText"
-                       TextWrapping="Wrap"
-                       Opacity="0.65"
-                       LineHeight="22" />
-                <Border x:Name="Divider"
-                    Height="1"
-                    Background="#30FFFFFF"
-                    Margin="0,8" />
-                <TextBlock x:Name="TranslatedText"
-                       TextWrapping="Wrap"
-                       FontWeight="SemiBold"
-                       LineHeight="24" />
-            </StackPanel>
+            <ScrollViewer Grid.Column="0"
+                          MaxHeight="400"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel MaxWidth="520" Margin="0,0,8,0">
+                    <TextBlock x:Name="OriginalText"
+                           TextWrapping="Wrap"
+                           Opacity="0.65"
+                           LineHeight="22" />
+                    <Border x:Name="Divider"
+                        Height="1"
+                        Background="#30FFFFFF"
+                        Margin="0,8" />
+                    <TextBlock x:Name="TranslatedText"
+                           TextWrapping="Wrap"
+                           FontWeight="SemiBold"
+                           LineHeight="24" />
+                </StackPanel>
+            </ScrollViewer>
 
             <Button Grid.Column="1"
                     Content="✕"
