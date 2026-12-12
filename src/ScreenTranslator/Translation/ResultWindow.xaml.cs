@@ -1,6 +1,7 @@
 ﻿using ScreenTranslator.Capture;
 using ScreenTranslator.Configuration;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -76,6 +77,18 @@ public partial class ResultWindow : Window
 
         if (ReferenceEquals(_currentWindow, this))
             _currentWindow = null;
+    }
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        if (_finalized) _autoHideTimer.Stop();
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_finalized) _autoHideTimer.Start();
     }
     
     private void PositionWindow()
