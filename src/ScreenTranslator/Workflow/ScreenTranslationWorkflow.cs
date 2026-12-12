@@ -18,10 +18,12 @@ internal sealed class ScreenTranslationWorkflow(
     IOptions<ResultWindowOptions> resultOptions,
     ILastSelectionStore lastSelection,
     ILogger<ScreenTranslationWorkflow> logger,
-    IOptions<TranslationOptions> translationOptions) : IScreenTranslationWorkflow
+    IOptions<TranslationOptions> translationOptions,
+    IOptions<HotkeyOptions> hotkeyOptions) : IScreenTranslationWorkflow
 {
     private readonly ResultWindowOptions _resultOptions = resultOptions.Value;
     private readonly TranslationOptions _translationOptions = translationOptions.Value;
+    private readonly HotkeyOptions _hotkeyOptions = hotkeyOptions.Value;
     private int _isBusy;
 
     public async Task RepeatLastAsync()
@@ -40,7 +42,7 @@ internal sealed class ScreenTranslationWorkflow(
             {
                 logger.LogInformation("Repeat-last pressed but no previous selection");
                 var monitor = monitorService.GetMonitorUnderCursor();
-                ResultWindow.ShowImmediate("Спочатку виділи область (Ctrl+Alt+T)", _resultOptions, selectionScreenRect: null, monitor.Bounds);
+                ResultWindow.ShowImmediate($"Спочатку виділи область ({_hotkeyOptions.Select})", _resultOptions, selectionScreenRect: null, monitor.Bounds);
                 return;
             }
 
@@ -48,12 +50,20 @@ internal sealed class ScreenTranslationWorkflow(
 
             var frame = captureService.CaptureRegion(monitorBounds);
 
-            // TODO: clamp localRect to frame.Image bounds (resolution may have changed since Select) and show "selection out of screen" instead of generic error
             var localRect = new Int32Rect(
                 selectionScreenRect.X - monitorBounds.X,
                 selectionScreenRect.Y - monitorBounds.Y,
                 selectionScreenRect.Width,
                 selectionScreenRect.Height);
+
+            if (localRect.X < 0 || localRect.Y < 0 ||
+                localRect.X + localRect.Width > frame.Image.PixelWidth ||
+                localRect.Y + localRect.Height > frame.Image.PixelHeight)
+            {
+                logger.LogInformation("Repeat-last selection {Rect} outside current frame {W}x{H}", localRect, frame.Image.PixelWidth, frame.Image.PixelHeight);
+                ResultWindow.ShowImmediate($"Виділення за межами екрана — перевиділи область ({_hotkeyOptions.Select})", _resultOptions, selectionScreenRect: null, monitorBounds);
+                return;
+            }
 
             var cropped = new CroppedBitmap(frame.Image, localRect);
 
