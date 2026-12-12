@@ -17,9 +17,11 @@ internal sealed class ScreenTranslationWorkflow(
     ITranslationService translatorService,
     IOptions<ResultWindowOptions> resultOptions,
     ILastSelectionStore lastSelection,
-    ILogger<ScreenTranslationWorkflow> logger) : IScreenTranslationWorkflow
+    ILogger<ScreenTranslationWorkflow> logger,
+    IOptions<TranslationOptions> translationOptions) : IScreenTranslationWorkflow
 {
     private readonly ResultWindowOptions _resultOptions = resultOptions.Value;
+    private readonly TranslationOptions _translationOptions = translationOptions.Value;
     private int _isBusy;
 
     public async Task RepeatLastAsync()
@@ -38,7 +40,7 @@ internal sealed class ScreenTranslationWorkflow(
             {
                 logger.LogInformation("Repeat-last pressed but no previous selection");
                 var monitor = monitorService.GetMonitorUnderCursor();
-                ResultWindow.ShowCentered("Спочатку виділи область (Ctrl+Alt+T)", _resultOptions, monitor.Bounds);
+                ResultWindow.ShowImmediate("Спочатку виділи область (Ctrl+Alt+T)", _resultOptions, selectionScreenRect: null, monitor.Bounds);
                 return;
             }
 
@@ -137,23 +139,34 @@ internal sealed class ScreenTranslationWorkflow(
         if (string.IsNullOrWhiteSpace(text))
         {
             logger.LogInformation("OCR returned empty text for region {Rect}", selectionScreenRect);
-            ResultWindow.ShowError(original: null, message: "Текст не розпізнано", _resultOptions, selectionScreenRect, monitorBounds);
+            ResultWindow.ShowImmediate("Текст не розпізнано", _resultOptions, selectionScreenRect, monitorBounds);
             return;
         }
 
-        string translated;
+        var window = ResultWindow.ShowLoading(_resultOptions, selectionScreenRect, monitorBounds);
+
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(_translationOptions.TimeoutSeconds));
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, window.ClosedToken);
+
         try
         {
-            translated = await translatorService.TranslateAsync(text);
+            var translated = await translatorService.TranslateAsync(text, linkedCts.Token);
+            window.SetTranslation(text, translated);
+        }
+        catch (OperationCanceledException) when (window.ClosedToken.IsCancellationRequested)
+        {
+            logger.LogDebug("Translation cancelled by user closing the window");
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogWarning("Translation timed out after {Seconds}s", _translationOptions.TimeoutSeconds);
+            window.SetError(text, "Таймаут — перевір мережу");
         }
         catch (TranslationException ex)
         {
             logger.LogWarning(ex, "Translation failed: {Kind}", ex.Kind);
-            ResultWindow.ShowError(text, FormatTranslationError(ex.Kind), _resultOptions, selectionScreenRect, monitorBounds);
-            return;
+            window.SetError(text, FormatTranslationError(ex.Kind));
         }
-
-        ResultWindow.ShowTranslation(text, translated, _resultOptions, selectionScreenRect, monitorBounds);
     }
 
     private void TryShowCenteredError()
@@ -161,7 +174,7 @@ internal sealed class ScreenTranslationWorkflow(
         try
         {
             var monitor = monitorService.GetMonitorUnderCursor();
-            ResultWindow.ShowCentered("Сталася помилка. Деталі — у логах.", _resultOptions, monitor.Bounds);
+            ResultWindow.ShowImmediate("Сталася помилка. Деталі — у логах.", _resultOptions, selectionScreenRect: null, monitor.Bounds);
         }
         catch (Exception ex)
         {

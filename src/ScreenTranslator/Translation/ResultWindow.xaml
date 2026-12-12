@@ -22,7 +22,12 @@
             <DropShadowEffect BlurRadius="24" ShadowDepth="0" Color="Black" Opacity="0.55" />
         </Border.Effect>
         <Grid Margin="20,16">
-            <StackPanel Margin="20,16" MaxWidth="520">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" MaxWidth="520">
                 <TextBlock x:Name="OriginalText"
                        TextWrapping="Wrap"
                        Opacity="0.65"
@@ -30,25 +35,26 @@
                 <Border x:Name="Divider"
                     Height="1"
                     Background="#30FFFFFF"
-                    Margin="0,12" />
+                    Margin="0,8" />
                 <TextBlock x:Name="TranslatedText"
                        TextWrapping="Wrap"
                        FontWeight="SemiBold"
                        LineHeight="24" />
             </StackPanel>
-            <Button Content="✕"
+
+            <Button Grid.Column="1"
+                    Content="✕"
                     Click="OnCloseClick"
-                    HorizontalAlignment="Right"
                     VerticalAlignment="Top"
-                    Margin="8,-4,-4,0"
-                    Width="20" 
-                    Height="20"
+                    Margin="12,2,-6,0"
+                    Width="16"
+                    Height="16"
                     Background="Transparent"
                     BorderThickness="0"
                     Foreground="White"
                     Opacity="0.5"
                     Cursor="Hand"
-                    FontSize="14"
+                    FontSize="10"
                     Padding="0"/>
         </Grid>
     </Border>

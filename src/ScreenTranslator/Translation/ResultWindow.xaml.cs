@@ -1,7 +1,6 @@
 ﻿using ScreenTranslator.Capture;
 using ScreenTranslator.Configuration;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -14,25 +13,15 @@ public partial class ResultWindow : Window
     private readonly Int32Rect? _selectionScreenRect;
     private readonly Int32Rect _monitorBounds;
 
-    internal static void ShowTranslation(string original, string translated, ResultWindowOptions options, Int32Rect selectionScreenRect, Int32Rect monitorBounds)
-    {
-        new ResultWindow(original, translated, isError: false, options, selectionScreenRect, monitorBounds).Show();
-    }
+    private static ResultWindow? _currentWindow;
+    private readonly CancellationTokenSource _closedCts = new();
+    private bool _finalized;
+    private bool _closed;
 
-    internal static void ShowError(string? original, string message, ResultWindowOptions options, Int32Rect selectionScreenRect, Int32Rect monitorBounds)
-    {
-        new ResultWindow(original, message, isError: true, options, selectionScreenRect, monitorBounds).Show();
-    }
-
-    internal static void ShowCentered(string message, ResultWindowOptions options, Int32Rect monitorBounds)
-    {
-        new ResultWindow(original: null, message, isError: true, options, selectionScreenRect: null, monitorBounds).Show();
-    }
+    internal CancellationToken ClosedToken => _closedCts.Token;
 
     private ResultWindow(
         string? original,
-        string translated,
-        bool isError,
         ResultWindowOptions options,
         Int32Rect? selectionScreenRect,
         Int32Rect monitorBounds)
@@ -49,12 +38,8 @@ public partial class ResultWindow : Window
             OriginalText.Text = original;
         }
 
-        TranslatedText.Text = translated;
         OriginalText.FontSize = options.FontSize;
         TranslatedText.FontSize = options.FontSize;
-
-        if (isError)
-            OuterBorder.BorderBrush = Brushes.IndianRed;
 
         _selectionScreenRect = selectionScreenRect;
         _monitorBounds = monitorBounds;
@@ -78,8 +63,19 @@ public partial class ResultWindow : Window
         var exStyle = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
         var newStyle = exStyle | NativeMethods.WS_EX_NOACTIVATE;
         NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, newStyle);
-        
-        _autoHideTimer.Start();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+
+        _closed = true;
+        _autoHideTimer.Stop();
+        _closedCts.Cancel();
+        _closedCts.Dispose();
+
+        if (ReferenceEquals(_currentWindow, this))
+            _currentWindow = null;
     }
     
     private void PositionWindow()
@@ -97,5 +93,80 @@ public partial class ResultWindow : Window
             hwnd, IntPtr.Zero,
             targetX, targetY, 0, 0,
             NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    internal static void ShowImmediate(
+        string message, 
+        ResultWindowOptions options,
+        Int32Rect? selectionScreenRect,
+        Int32Rect monitorBounds)
+    {
+        CloseCurrentWindow();
+        var window = new ResultWindow(null, options, selectionScreenRect, monitorBounds);
+        window.TranslatedText.Text = message;
+        window.OuterBorder.BorderBrush = Brushes.IndianRed;
+        window.Show();
+        window.Complete();
+        _currentWindow = window;
+    }
+
+    internal static ResultWindow ShowLoading(
+        ResultWindowOptions options,
+        Int32Rect selectionScreenRect,
+        Int32Rect monitorBounds)
+    {
+        CloseCurrentWindow();
+        var window = new ResultWindow(null, options, selectionScreenRect, monitorBounds);
+        window.TranslatedText.Text = "😩 Translate...";
+        window.Show();
+        _currentWindow = window;
+        return window;
+    }
+
+    private static void CloseCurrentWindow()
+    {
+        if (_currentWindow is not { } previousWindow)
+            return;
+
+        previousWindow.Close();
+        _currentWindow = null;
+    }
+
+    private void Complete()
+    {
+        _finalized = true;
+
+        if (!string.IsNullOrEmpty(OriginalText.Text))
+        {
+            OriginalText.Visibility = Visibility.Visible;
+            Divider.Visibility = Visibility.Visible;
+        }
+
+        _autoHideTimer.Start();
+        if (!IsLoaded) return;
+        
+        UpdateLayout();
+        PositionWindow();
+    }
+
+    internal void SetTranslation(string original, string translated)
+    {
+        if (_closed || _finalized) return;
+        OriginalText.Text = original;
+        TranslatedText.Text = translated;
+        Complete();
+    }
+
+    internal void SetError(string? original, string message)
+    {
+        if (_closed || _finalized) return;
+
+        if (!string.IsNullOrWhiteSpace(original))
+            OriginalText.Text = original;
+        
+        TranslatedText.Text = message;
+        OuterBorder.BorderBrush = Brushes.IndianRed;
+        
+        Complete();
     }
 }
