@@ -48,9 +48,9 @@ public partial class App : Application
 
             var deepLKey = Environment.GetEnvironmentVariable("SCREENTRANSLATOR_DEEPL_API_KEY")
                         ?? throw new InvalidOperationException(
-                            "Environment variable SCREENTRANSLATOR_DEEPL_API_KEY is not set. " +
-                            "Add it via System Settings or run: " +
-                            "[System.Environment]::SetEnvironmentVariable('SCREENTRANSLATOR_DEEPL_API_KEY', '<your-key>', 'User')");
+                            "Змінну середовища SCREENTRANSLATOR_DEEPL_API_KEY не задано. " +
+                            "Додай її через Параметри Windows або виконай у PowerShell: " +
+                            "[System.Environment]::SetEnvironmentVariable('SCREENTRANSLATOR_DEEPL_API_KEY', '<ваш-ключ>', 'User')");
 
             builder.Logging.AddFileLogging();
 

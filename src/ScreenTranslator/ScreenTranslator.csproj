@@ -35,4 +35,8 @@
   <ItemGroup>
     <Resource Include="Resources\tray.ico" />
   </ItemGroup>
+
+  <ItemGroup>
+  	<InternalsVisibleTo Include="ScreenTranslator.Tests"/>
+  </ItemGroup>
 </Project>

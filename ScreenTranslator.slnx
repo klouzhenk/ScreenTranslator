@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/ScreenTranslator/ScreenTranslator.csproj" />
   </Folder>
+
+  <Folder Name="/tests/">
+    <Project Path="tests/ScreenTranslator.Tests/ScreenTranslator.Tests.csproj" Id="29f21c0c-d3d9-493d-8e65-14282ad69186" />
+  </Folder>
 </Solution>
